@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm bg-brand-surface border border-brand-slate/30 rounded-2xl p-6 shadow-2xl">
-        <img src="/logo.png" alt="Mind's Eye" className="w-12 h-12 object-contain mx-auto mb-4" />
+        <img src="/eye.png" alt="Mind's Eye" className="w-40 h-auto mx-auto mb-5" />
         <h1 className="text-xl font-display font-bold text-white text-center mb-1">Mind&apos;s Eye Dashboard</h1>
         <p className="text-sm text-brand-muted text-center mb-6">Log in to continue</p>
 

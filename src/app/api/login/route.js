@@ -17,7 +17,8 @@ function loadUsers() {
 }
 
 function checkPassword(password, stored) {
-  const [algo, saltHex, hashHex] = String(stored || '').split(':');
+  // Accept "scrypt:salt:hash" and the older "scrypt$salt$hash".
+  const [algo, saltHex, hashHex] = String(stored || '').split(/[:$]/);
   if (algo !== 'scrypt' || !saltHex || !hashHex) return false;
   const expected = Buffer.from(hashHex, 'hex');
   const actual = scryptSync(password, Buffer.from(saltHex, 'hex'), expected.length);

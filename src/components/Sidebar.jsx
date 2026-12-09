@@ -21,7 +21,7 @@ export default function Sidebar() {
   return (
     <aside className="fixed z-50 bg-brand-darker border-brand-slate/20 bottom-0 left-0 right-0 h-16 border-t flex flex-row items-center px-1 pb-[env(safe-area-inset-bottom)] md:pb-0 md:top-0 md:right-auto md:h-full md:w-[72px] md:border-t-0 md:border-r md:flex-col md:py-5 md:px-0">
       <Link href={homeFor(session?.role)} className="hidden md:block mb-8">
-        <img src="/logo.png" alt="Mind's Eye" className="w-10 h-10 object-contain" />
+        <img src="/eye.png" alt="Mind's Eye" className="w-11 h-auto" />
       </Link>
 
       <nav className="flex flex-row justify-around w-full md:w-auto md:flex-col md:justify-start gap-1 md:gap-2 flex-1">
