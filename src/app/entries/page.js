@@ -272,13 +272,13 @@ export default function EntriesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-brand-muted text-xs uppercase tracking-wider border-b border-brand-slate/30 bg-brand-darker/50">
-                  <th className="text-left py-3 px-4">#</th>
-                  <th className="text-left py-3 px-4">Role</th>
+                  <th className="hidden md:table-cell text-left py-3 px-4">#</th>
+                  <th className="hidden md:table-cell text-left py-3 px-4">Role</th>
                   <th className="text-left py-3 px-4">Team Member</th>
                   <th className="text-left py-3 px-4">Date</th>
-                  <th className="text-left py-3 px-4">Key Metrics</th>
+                  <th className="hidden md:table-cell text-left py-3 px-4">Key Metrics</th>
                   <th className="text-left py-3 px-4">Result</th>
-                  <th className="text-right py-3 px-4">Actions</th>
+                  <th className="hidden md:table-cell text-right py-3 px-4">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -286,8 +286,8 @@ export default function EntriesPage() {
                   const member = team.find(m => m.id === entry.memberId);
                   return (
                     <tr key={entry.id} className="border-b border-brand-slate/10 hover:bg-brand-slate/10 transition-colors cursor-pointer" onClick={() => setSelectedEntry(entry)}>
-                      <td className="py-3 px-4 text-brand-muted">{i + 1}</td>
-                      <td className="py-3 px-4">
+                      <td className="hidden md:table-cell py-3 px-4 text-brand-muted">{i + 1}</td>
+                      <td className="hidden md:table-cell py-3 px-4">
                         <span className={`text-xs px-2 py-1 rounded-full text-white ${ROLE_COLORS[entry.formType] || 'bg-brand-slate'}`}>
                           {ROLE_LABELS[entry.formType] || entry.formType}
                         </span>
@@ -300,10 +300,10 @@ export default function EntriesPage() {
                           <p className="text-white text-sm font-medium">{member?.name || 'Unknown'}</p>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-brand-muted whitespace-nowrap">
+                      <td className="py-3 px-3 md:px-4 text-brand-muted whitespace-nowrap">
                         {new Date(entry.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                       </td>
-                      <td className="py-3 px-4 text-xs">
+                      <td className="hidden md:table-cell py-3 px-4 text-xs">
                         {entry.formType === 'setter' && (
                           <span className="text-brand-muted"><span className="text-white font-semibold">{entry.outbounds}</span> out · <span className="text-white font-semibold">{entry.replies}</span> rep · <span className="text-brand-gold font-semibold">{(parseInt(entry.bookedTC)||0) + (parseInt(entry.bookedSC)||0)}</span> bkd</span>
                         )}
@@ -340,7 +340,7 @@ export default function EntriesPage() {
                               : <span className="text-red-400">❌ No Close</span>)
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right" onClick={e => e.stopPropagation()}>
+                      <td className="hidden md:table-cell py-3 px-4 text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <button onClick={() => setSelectedEntry(entry)} className="text-brand-muted hover:text-brand-gold transition-colors p-1.5 rounded-lg hover:bg-brand-gold/10" title="View full report">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>

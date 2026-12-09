@@ -6,7 +6,7 @@ export default function LogoutButton() {
   const session = useSession();
   if (!session) return null;
   return (
-    <form action="/api/logout" method="post" className="fixed top-3 right-3 md:top-4 md:right-5 z-[60]">
+    <form action="/api/logout" method="post" className="absolute top-3 right-3 md:top-4 md:right-5 z-[60]">
       <button type="submit" title={`Logged in as ${session.name}`}
         className="flex items-center gap-1.5 bg-brand-darker/90 backdrop-blur border border-brand-slate/40 text-brand-muted hover:text-red-400 hover:border-red-400/50 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
