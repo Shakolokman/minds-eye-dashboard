@@ -1,6 +1,9 @@
 import './globals.css';
+import { cookies } from 'next/headers';
 import Sidebar from '@/components/Sidebar';
 import NotificationBell from '@/components/NotificationBell';
+import { SessionProvider } from '@/components/SessionProvider';
+import { SESSION_COOKIE, verifySession } from '@/lib/session';
 
 export const metadata = {
   title: "Mind's Eye Status",
@@ -14,15 +17,19 @@ export const viewport = {
   themeColor: '#151E24',
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const session = await verifySession(cookies().get(SESSION_COOKIE)?.value);
+
   return (
     <html lang="en">
       <body className="antialiased">
-        <Sidebar />
-        <NotificationBell />
-        <main className="md:ml-[72px] min-h-screen pb-24 md:pb-0">
-          {children}
-        </main>
+        <SessionProvider session={session}>
+          {session && <Sidebar />}
+          {session?.role === 'admin' && <NotificationBell />}
+          <main className={session ? 'md:ml-[72px] min-h-screen pb-24 md:pb-0' : 'min-h-screen'}>
+            {children}
+          </main>
+        </SessionProvider>
       </body>
     </html>
   );

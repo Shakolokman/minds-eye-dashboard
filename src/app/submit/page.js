@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { getTeam, addEntry, ROLE_LABELS } from '@/lib/store';
+import { useSession } from '@/components/SessionProvider';
 
 const StarRating = ({ value, onChange, label, low = 'Bad', high = 'Great' }) => (
   <div className="mb-5">
@@ -40,7 +41,11 @@ const RadioGroup = ({ label, required, options, value, onChange }) => (
 );
 
 export default function SubmitPage() {
-  const [team, setTeam] = useState([]);
+  const session = useSession();
+  // A logged-in DM setter can only submit as themselves.
+  const lockedId = session && session.role !== 'admin' ? session.memberId : null;
+  const [allTeam, setTeam] = useState([]);
+  const team = lockedId ? allTeam.filter(m => m.id === lockedId) : allTeam;
   const [selectedMember, setSelectedMember] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
   const [mounted, setMounted] = useState(false);
@@ -69,6 +74,11 @@ export default function SubmitPage() {
   });
 
   useEffect(() => { async function load() { setTeam(await getTeam()); setMounted(true); } load(); }, []);
+
+  // Pre-select the locked member once the team has loaded.
+  useEffect(() => {
+    if (mounted && lockedId && selectedMember !== lockedId && team.length) handleMemberSelect(lockedId);
+  }, [mounted, lockedId, team.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const member = team.find(m => m.id === selectedMember);
   const memberRoles = (member?.roles && member.roles.length) ? member.roles : (member?.role ? [member.role] : []);
@@ -112,7 +122,7 @@ export default function SubmitPage() {
         followUpsCalled: '', tcFromFollowUps: '', scFromFollowUps: '',
         notInterested: '', callBackRequests: '',
       }));
-      if (role === 'setter' || role === 'outbound' || role === 'phone_setter') setSelectedMember('');
+      if (!lockedId && (role === 'setter' || role === 'outbound' || role === 'phone_setter')) setSelectedMember('');
     }, 2000);
   };
 

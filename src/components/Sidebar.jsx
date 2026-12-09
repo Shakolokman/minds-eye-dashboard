@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from '@/components/SessionProvider';
+import { canOpen, homeFor } from '@/lib/session';
 
 const navItems = [
   { href: '/', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', label: 'Dashboard' },
@@ -13,15 +15,17 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const session = useSession();
+  const items = navItems.filter(item => session && canOpen(session.role, item.href));
 
   return (
     <aside className="fixed z-50 bg-brand-darker border-brand-slate/20 bottom-0 left-0 right-0 h-16 border-t flex flex-row items-center px-1 pb-[env(safe-area-inset-bottom)] md:pb-0 md:top-0 md:right-auto md:h-full md:w-[72px] md:border-t-0 md:border-r md:flex-col md:py-5 md:px-0">
-      <Link href="/" className="hidden md:block mb-8">
+      <Link href={homeFor(session?.role)} className="hidden md:block mb-8">
         <img src="/logo.png" alt="Mind's Eye" className="w-10 h-10 object-contain" />
       </Link>
 
       <nav className="flex flex-row justify-around w-full md:w-auto md:flex-col md:justify-start gap-1 md:gap-2 flex-1">
-        {navItems.map((item) => {
+        {items.map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link
@@ -45,6 +49,18 @@ export default function Sidebar() {
           );
         })}
       </nav>
+
+      <form action="/api/logout" method="post" className="flex md:mt-2">
+        <button type="submit" aria-label="Log out" title={session ? `Log out (${session.name})` : 'Log out'}
+          className="group relative w-12 h-12 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-brand-muted hover:text-red-400 hover:bg-brand-surface transition-all duration-200">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <div className="hidden md:block absolute left-14 bg-brand-dark text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap border border-brand-slate/30 shadow-xl z-50">
+            Log out{session ? ` (${session.name})` : ''}
+          </div>
+        </button>
+      </form>
     </aside>
   );
 }

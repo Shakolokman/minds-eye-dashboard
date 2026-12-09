@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import DateFilter from '@/components/DateFilter';
+import { useSession } from '@/components/SessionProvider';
 import { getTeam, getEntries, deleteEntry, getDateRange, filterByDateRange, ROLE_LABELS, ROLE_COLORS } from '@/lib/store';
 
 const fmtUSD = (n) => `$${(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
@@ -190,6 +191,10 @@ function Divider() {
 }
 
 export default function EntriesPage() {
+  const session = useSession();
+  // DM setter (and any non-admin) only ever sees their own entries.
+  const ownOnly = session?.role !== 'admin';
+  const ownId = session?.memberId || '__none__';
   const [team, setTeam] = useState([]);
   const [entries, setEntries] = useState([]);
   const [preset, setPreset] = useState('7d');
@@ -211,10 +216,11 @@ export default function EntriesPage() {
       const range = getDateRange(preset); start = range.start; end = range.end;
     }
     let result = filterByDateRange(entries, start, end);
+    if (ownOnly) result = result.filter(e => e.memberId === ownId);
     if (filterRole !== 'all') result = result.filter(e => e.formType === filterRole);
     if (filterMember !== 'all') result = result.filter(e => e.memberId === filterMember);
     return result;
-  }, [mounted, entries, preset, customStart, customEnd, filterRole, filterMember]);
+  }, [mounted, entries, preset, customStart, customEnd, filterRole, filterMember, ownOnly, ownId]);
 
   const handleDelete = async (id) => {
     if (confirm('Delete this entry?')) { await deleteEntry(id); setEntries(await getEntries()); setSelectedEntry(null); }
@@ -230,7 +236,7 @@ export default function EntriesPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-display font-bold text-white">All Entries</h1>
+          <h1 className="text-2xl font-display font-bold text-white">{ownOnly ? 'My Entries' : 'All Entries'}</h1>
           <p className="text-sm text-brand-muted mt-0.5">{filtered.length} entries</p>
         </div>
         <a href="/submit" className="btn-gold text-sm">+ Submit Report</a>
@@ -241,7 +247,7 @@ export default function EntriesPage() {
           onCustomChange={(s, e) => { setCustomStart(s); setCustomEnd(e); setPreset('custom'); }} />
       </div>
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      {!ownOnly && <div className="flex gap-2 mb-6 flex-wrap">
         <select value={filterRole} onChange={e => setFilterRole(e.target.value)} className="bg-brand-darker border border-brand-slate/50 rounded-lg px-3 py-1.5 text-xs text-white">
           <option value="all">All Roles</option>
           <option value="setter">DM Setter</option>
@@ -255,7 +261,8 @@ export default function EntriesPage() {
           <option value="all">All Members</option>
           {team.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-      </div>
+      </div>}
+      {ownOnly && <div className="mb-6" />}
 
       <div className="bg-brand-surface border border-brand-slate/30 rounded-xl overflow-hidden">
         {filtered.length === 0 ? (
@@ -338,9 +345,9 @@ export default function EntriesPage() {
                           <button onClick={() => setSelectedEntry(entry)} className="text-brand-muted hover:text-brand-gold transition-colors p-1.5 rounded-lg hover:bg-brand-gold/10" title="View full report">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                           </button>
-                          <button onClick={() => handleDelete(entry.id)} className="text-brand-muted hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-400/10" title="Delete">
+                          {!ownOnly && <button onClick={() => handleDelete(entry.id)} className="text-brand-muted hover:text-red-400 transition-colors p-1.5 rounded-lg hover:bg-red-400/10" title="Delete">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
