@@ -49,18 +49,6 @@ export default function Sidebar() {
           );
         })}
       </nav>
-
-      <form action="/api/logout" method="post" className="flex md:mt-2">
-        <button type="submit" aria-label="Log out" title={session ? `Log out (${session.name})` : 'Log out'}
-          className="group relative w-12 h-12 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-brand-muted hover:text-red-400 hover:bg-brand-surface transition-all duration-200">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-          <div className="hidden md:block absolute left-14 bg-brand-dark text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap border border-brand-slate/30 shadow-xl z-50">
-            Log out{session ? ` (${session.name})` : ''}
-          </div>
-        </button>
-      </form>
     </aside>
   );
 }

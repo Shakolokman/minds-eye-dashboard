@@ -2,6 +2,7 @@ import './globals.css';
 import { cookies } from 'next/headers';
 import Sidebar from '@/components/Sidebar';
 import NotificationBell from '@/components/NotificationBell';
+import LogoutButton from '@/components/LogoutButton';
 import { SessionProvider } from '@/components/SessionProvider';
 import { SESSION_COOKIE, verifySession } from '@/lib/session';
 
@@ -26,7 +27,8 @@ export default async function RootLayout({ children }) {
         <SessionProvider session={session}>
           {session && <Sidebar />}
           {session?.role === 'admin' && <NotificationBell />}
-          <main className={session ? 'md:ml-[72px] min-h-screen pb-24 md:pb-0' : 'min-h-screen'}>
+          <LogoutButton />
+          <main className={session ? 'md:ml-[72px] min-h-screen pt-10 pb-24 md:pb-0' : 'min-h-screen'}>
             {children}
           </main>
         </SessionProvider>
