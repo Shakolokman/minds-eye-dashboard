@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [team, setTeam] = useState([]);
+  const [clients, setClients] = useState([]);
   const [allEntries, setAllEntries] = useState([]);
   const [wireTransfers, setWireTransfers] = useState([]);
   const [stripePayments, setStripePayments] = useState([]);
@@ -31,7 +32,9 @@ export default function Dashboard() {
       setStripePayments(await getStripePayments());
       // Refunds logged on the Clients page are the source of truth (they cover
       // FanBasis, Stripe and wire refunds alike), dated by their refund date.
-      setClientRefunds(clientRefundRows(await getClients()));
+      const clientRows = await getClients();
+      setClients(clientRows);
+      setClientRefunds(clientRefundRows(clientRows));
       setMounted(true);
     }
     loadData();
@@ -179,16 +182,16 @@ export default function Dashboard() {
   const mismatches = useMemo(() => {
     if (!mounted) return { closerNoPayment: [], paymentNoCloser: [] };
     const closedDeals = filteredEntries.filter(e => e.formType === 'closer' && e.closed === 'yes');
-    return findMismatches(filteredStripe, closedDeals, team);
-  }, [mounted, filteredStripe, filteredEntries, team]);
+    return findMismatches(filteredStripe, closedDeals, team, clients);
+  }, [mounted, filteredStripe, filteredEntries, team, clients]);
   const totalMismatches = mismatches.closerNoPayment.length + mismatches.paymentNoCloser.length;
 
   // Stripe-to-closer email matching for per-closer cash tracking
   const stripeCloserMatch = useMemo(() => {
     if (!mounted) return new Map();
     const closedDeals = allEntries.filter(e => e.formType === 'closer' && e.closed === 'yes');
-    return matchStripeToClosers(stripePayments, closedDeals, team);
-  }, [mounted, stripePayments, allEntries, team]);
+    return matchStripeToClosers(stripePayments, closedDeals, team, clients);
+  }, [mounted, stripePayments, allEntries, team, clients]);
 
   // Per-closer Stripe cash: memberId → total Stripe $ matched to them
   const closerStripeCash = useMemo(() => {

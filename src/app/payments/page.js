@@ -38,6 +38,7 @@ export default function PaymentsPage() {
   const [mounted, setMounted] = useState(false);
   const [showWireForm, setShowWireForm] = useState(false);
   const [showMismatches, setShowMismatches] = useState(true);
+  const [clients, setClients] = useState([]);
   const [dismissedMismatchKey, setDismissedMismatchKey] = useState('');
   const [wireForm, setWireForm] = useState({ date: new Date().toISOString().split('T')[0], clientName: '', amount: '', collectedBy: '', notes: '' });
 
@@ -55,7 +56,9 @@ export default function PaymentsPage() {
       setEntries(await getEntries());
       setWires(await getWireTransfers());
       setStripePayments(await getStripePayments());
-      setClientRefunds(clientRefundRows(await getClients()));
+      const clientRows = await getClients();
+      setClients(clientRows);
+      setClientRefunds(clientRefundRows(clientRows));
       setMounted(true);
     }
     load();
@@ -84,14 +87,14 @@ export default function PaymentsPage() {
   const stripeCloserMatch = useMemo(() => {
     if (!mounted) return new Map();
     const allCloserEntries = entries.filter(e => e.formType === 'closer' && e.closed === 'yes');
-    return matchStripeToClosers(stripePayments, allCloserEntries, team);
-  }, [mounted, stripePayments, entries, team]);
+    return matchStripeToClosers(stripePayments, allCloserEntries, team, clients);
+  }, [mounted, stripePayments, entries, team, clients]);
 
   // Mismatch detection (use filtered data so it respects date range)
   const mismatches = useMemo(() => {
     if (!mounted) return { closerNoPayment: [], paymentNoCloser: [] };
-    return findMismatches(filteredStripe, closedDeals, team);
-  }, [mounted, filteredStripe, closedDeals, team]);
+    return findMismatches(filteredStripe, closedDeals, team, clients);
+  }, [mounted, filteredStripe, closedDeals, team, clients]);
 
   // Generate a key from current mismatches so dismiss persists but reappears for NEW mismatches
   const currentMismatchKey = useMemo(() => {
@@ -131,6 +134,22 @@ export default function PaymentsPage() {
   const totalCash = stripeCash + wireCash + closerWireCash;
   const netCash = totalCash - refundTotal;
 
+  // Closer from the Clients page ("Source / Closer"), matched by the client's
+  // email or any of their Extra Payment Emails. Used when no closer EOD report matches.
+  const clientCloserByEmail = useMemo(() => {
+    const map = new Map();
+    clients.forEach(c => {
+      const closer = (c.source || '').trim();
+      if (!closer) return;
+      [c.email, ...(c.paymentEmails || [])]
+        .map(e => (e || '').toLowerCase().trim())
+        .filter(Boolean)
+        .forEach(e => { if (!map.has(e)) map.set(e, closer); });
+    });
+    return map;
+  }, [clients]);
+  const closerFromClients = (email) => clientCloserByEmail.get((email || '').toLowerCase().trim()) || '';
+
   // Payment list — only actual cash sources (Stripe auto + Wire transfers + closer wire entries)
   const allPayments = [
     ...filteredStripe.map(p => {
@@ -148,7 +167,7 @@ export default function PaymentsPage() {
         paymentType: TYPE_LABELS[p.paymentType] || p.paymentType,
         status: p.status,
         details: isLowTicket ? 'Workshop/LT' : (p.planName || TYPE_LABELS[p.paymentType] || ''),
-        closer: isLowTicket ? 'Workshop/LT' : (match?.member?.name || ''),
+        closer: isLowTicket ? 'Workshop/LT' : (match?.member?.name || closerFromClients(p.customerEmail)),
         matchedEntry: match?.entry || null,
         isLowTicket,
       };

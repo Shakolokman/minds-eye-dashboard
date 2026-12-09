@@ -335,24 +335,43 @@ async function getStripePayments() {
 
 // ============ STRIPE-TO-CLOSER EMAIL MATCHING ============
 
+// Treat all of a client's emails (primary + Extra Payment Emails on the Clients page)
+// as the same person, so a closer report under one email matches a payment from another.
+function clientEmailCanon(clients = []) {
+  const alias = new Map();
+  (clients || []).forEach(c => {
+    const emails = [c.email, ...(c.paymentEmails || [])]
+      .map(e => (e || '').toLowerCase().trim())
+      .filter(Boolean);
+    if (!emails.length) return;
+    const key = alias.get(emails.find(e => alias.has(e))) || emails[0];
+    emails.forEach(e => { if (!alias.has(e)) alias.set(e, key); });
+  });
+  return (email) => {
+    const e = (email || '').toLowerCase().trim();
+    return alias.get(e) || e;
+  };
+}
+
 /**
  * Match Stripe payments to closer entries by customer email ↔ lead email.
  * Returns a Map: stripePaymentId → { closerEntry, closerMember }
  */
-function matchStripeToClosers(stripePayments, closerEntries, team) {
+function matchStripeToClosers(stripePayments, closerEntries, team, clients = []) {
   const matchMap = new Map(); // stripePaymentId → { entry, member }
+  const canon = clientEmailCanon(clients);
 
   // Build a lookup: lowercase email → array of closer entries
   const emailToClosers = {};
   closerEntries.forEach(entry => {
-    const email = (entry.leadEmail || '').toLowerCase().trim();
+    const email = canon(entry.leadEmail);
     if (!email) return;
     if (!emailToClosers[email]) emailToClosers[email] = [];
     emailToClosers[email].push(entry);
   });
 
   stripePayments.forEach(payment => {
-    const email = (payment.customerEmail || '').toLowerCase().trim();
+    const email = canon(payment.customerEmail);
     if (!email) return;
     const closers = emailToClosers[email];
     if (closers && closers.length > 0) {
@@ -381,21 +400,22 @@ function matchStripeToClosers(stripePayments, closerEntries, team) {
  *   closerNoPayment — closer said Stripe, but no matching Stripe payment found
  *   paymentNoCloser — Stripe payment received, but no closer entry with that email
  */
-function findMismatches(stripePayments, closerEntries, team) {
+function findMismatches(stripePayments, closerEntries, team, clients = []) {
+  const canon = clientEmailCanon(clients);
   // Only consider high-ticket Stripe payments (>= $100) — skip workshops/low-ticket
   const highTicketStripe = stripePayments.filter(p => (parseFloat(p.amount) || 0) >= 100);
 
   const stripeEmails = new Set(
     highTicketStripe
       .filter(p => p.status === 'succeeded')
-      .map(p => (p.customerEmail || '').toLowerCase().trim())
+      .map(p => canon(p.customerEmail))
       .filter(Boolean)
   );
 
   const closerEmails = new Set(
     closerEntries
       .filter(e => e.closed === 'yes')
-      .map(e => (e.leadEmail || '').toLowerCase().trim())
+      .map(e => canon(e.leadEmail))
       .filter(Boolean)
   );
 
@@ -404,7 +424,7 @@ function findMismatches(stripePayments, closerEntries, team) {
     .filter(e => {
       if (e.closed !== 'yes') return false;
       if (e.paymentMethod !== 'stripe' && e.paymentMethod !== 'fanbasis') return false;
-      const email = (e.leadEmail || '').toLowerCase().trim();
+      const email = canon(e.leadEmail);
       return email && !stripeEmails.has(email);
     })
     .map(e => {
@@ -423,7 +443,7 @@ function findMismatches(stripePayments, closerEntries, team) {
   const paymentNoCloser = highTicketStripe
     .filter(p => {
       if (p.status !== 'succeeded') return false;
-      const email = (p.customerEmail || '').toLowerCase().trim();
+      const email = canon(p.customerEmail);
       return email && !closerEmails.has(email);
     })
     .map(p => ({
