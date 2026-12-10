@@ -701,9 +701,8 @@ function computeClientDerived(client, stripePayments = []) {
   const end = parseDate(client.coachingEnd);
   let status;
   if (refunded) status = 'Refunded';
-  else if (!start || !end) status = 'Not Started';
-  else if (today < start) status = 'Not Started';
-  else if (today > end) status = 'Completed';
+  else if (!start || today < start) status = 'Not Started';
+  else if (end && today > end) status = 'Completed';
   else status = 'Active';
 
   const daysUntilEnd = end ? daysBetween(end, today) : null;
